@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎧 음악 듣기 골든벨 퀴즈쇼</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                        title: ['Jua', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        hall: {
+                            950: '#090418',
+                            900: '#120826',
+                            800: '#1d0f3d',
+                        },
+                        gold: {
+                            300: '#fde68a',
+                            400: '#f5c542',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    animation: {
+                        'float-slow': 'floatSlow 4s ease-in-out infinite',
+                        'pop-in': 'popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'slide-up': 'slideUp 0.4s ease-out forwards',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'score-bounce': 'scoreBounce 0.4s ease-out',
+                    },
+                    keyframes: {
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0) rotate(-2deg)' },
+                            '50%': { transform: 'translateY(-10px) rotate(2deg)' },
+                        },
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.92) translateY(12px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(18px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(6px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-8px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(8px, 0, 0)' }
+                        },
+                        scoreBounce: {
+                            '0%': { transform: 'scale(1)' },
+                            '40%': { transform: 'scale(1.4)', color: '#f5c542' },
+                            '100%': { transform: 'scale(1)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 어두운 콘서트홀 스테이지 배경 */
+        body {
+            background:
+                radial-gradient(circle at 50% -10%, rgba(232, 121, 249, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 12% 22%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 88% 25%, rgba(245, 197, 66, 0.14) 0%, transparent 42%),
+                linear-gradient(180deg, #160a2f 0%, #090418 65%, #04020a 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 배경 오선지 은은한 패턴 */
+        .staff-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.06;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 28px,
+                #e879f9 29px,
+                transparent 30px
+            );
+            background-size: 100% 180px;
+        }
+
+        /* 떠다니는 음표 배경 애니메이션 */
+        .floating-notes-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-note {
+            position: absolute;
+            bottom: -60px;
+            color: rgba(245, 197, 66, 0.16);
+            font-size: 2rem;
+            animation: noteDrift linear infinite;
+            user-select: none;
+        }
+        @keyframes noteDrift {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.55; }
+            85% { opacity: 0.35; }
+            100% { transform: translateY(-115vh) translateX(35px) rotate(25deg); opacity: 0; }
+        }
+
+        /* 글래스모피즘 패널 */
+        .glass-panel {
+            background: rgba(18, 8, 38, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(232, 121, 249, 0.25);
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* 네온 글로우 */
+        .neon-gold-text {
+            text-shadow: 0 0 18px rgba(245, 197, 66, 0.6), 0 0 40px rgba(245, 158, 11, 0.35);
+        }
+        .neon-emerald {
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.5);
+            border-color: #10b981 !important;
+            background: rgba(16, 185, 129, 0.2) !important;
+        }
+        .neon-rose {
+            box-shadow: 0 0 24px rgba(244, 63, 94, 0.5);
+            border-color: #f43f5e !important;
+            background: rgba(244, 63, 94, 0.2) !important;
+        }
+
+        /* 오디오 이퀄라이저 비주얼라이저 막대 */
+        .eq-bar {
+            width: 5px;
+            height: 8px;
+            border-radius: 9999px;
+            background: linear-gradient(to top, #38bdf8, #e879f9, #f5c542);
+            transition: height 0.15s ease;
+        }
+        .eq-playing .eq-bar {
+            animation: eqBounce 0.55s ease-in-out infinite alternate;
+        }
+        .eq-playing .eq-bar:nth-child(1) { animation-duration: 0.45s; animation-delay: 0.0s; }
+        .eq-playing .eq-bar:nth-child(2) { animation-duration: 0.62s; animation-delay: 0.1s; }
+        .eq-playing .eq-bar:nth-child(3) { animation-duration: 0.38s; animation-delay: 0.2s; }
+        .eq-playing .eq-bar:nth-child(4) { animation-duration: 0.55s; animation-delay: 0.05s; }
+        .eq-playing .eq-bar:nth-child(5) { animation-duration: 0.48s; animation-delay: 0.15s; }
+        .eq-playing .eq-bar:nth-child(6) { animation-duration: 0.65s; animation-delay: 0.25s; }
+        .eq-playing .eq-bar:nth-child(7) { animation-duration: 0.42s; animation-delay: 0.08s; }
+        @keyframes eqBounce {
+            0% { height: 6px; opacity: 0.6; }
+            100% { height: 30px; opacity: 1; }
+        }
+
+        /* 점수 팝업 */
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-42px) scale(1.3); }
+        }
+        .floating-score {
+            position: absolute;
+            right: 1rem;
+            top: 0.25rem;
+            font-weight: 900;
+            pointer-events: none;
+            animation: floatUpFade 0.9s ease-out forwards;
+            z-index: 30;
+        }
+
+        /* 타이머 5초 이하 경고 펄스 */
+        .timer-danger {
+            color: #fb7185 !important;
+            text-shadow: 0 0 22px rgba(244, 63, 94, 0.9);
+            animation: pulse 0.55s ease-in-out infinite;
+        }
+
+        /* 컨페티 캔버스 */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #120826; }
+        ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-fuchsia-500/30 selection:text-fuchsia-200">
+    <!-- 배경 오선지 및 떠다니는 음표 -->
+    <div class="staff-bg"></div>
+    <div class="floating-notes-layer" id="floating-notes"></div>
+
+    <!-- 축하 컨페티 캔버스 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 전역 상단 우측 음소거 토글 -->
+    <div class="fixed top-4 right-4 z-50">
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="glass-panel px-4 py-2.5 rounded-full flex items-center gap-2 text-sm font-bold text-gold-400 hover:text-white hover:border-gold-400 transition-all cursor-pointer" title="소리 켜기/끄기">
+            <i id="sound-icon" class="fa-solid fa-volume-high text-base"></i>
+            <span id="sound-label" class="hidden sm:inline">소리 ON</span>
+        </button>
+    </div>
+
+    <!-- ==========================================
+         1. 시작 화면 (인트로 / 설정)
+         ========================================== -->
+    <section id="intro-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6">
+        <div class="glass-panel rounded-3xl max-w-4xl w-full p-6 sm:p-10 md:p-12 animate-pop-in relative overflow-hidden">
+            <div class="absolute -top-28 -left-24 w-80 h-80 bg-fuchsia-600/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-28 -right-24 w-80 h-80 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- 타이틀 헤더 -->
+            <div class="text-center mb-8 relative z-10">
+                <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-br from-amber-300 via-gold-400 to-amber-600 text-purple-950 shadow-2xl shadow-amber-500/40 mb-5 animate-float-slow">
+                    <i class="fa-solid fa-headphones text-5xl"></i>
+                </div>
+                <p class="text-cyan-300 font-bold tracking-widest uppercase text-xs sm:text-sm mb-2">
+                    Web Audio Interactive Music Quiz Show
+                </p>
+                <h1 class="font-title text-4xl sm:text-6xl md:text-7xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-fuchsia-300 neon-gold-text mb-3">
+                    음악 듣기 골든벨 퀴즈쇼
+                </h1>
+                <p class="text-purple-100/90 text-base sm:text-xl font-medium">
+                    귀로 듣고 맞추는 10문항 음악 퀴즈
+                </p>
+            </div>
+
+            <!-- 설정 패널 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 relative z-10">
+                <!-- 모둠 수 & 이름 설정 -->
+                <div class="bg-hall-900/80 border border-purple-500/30 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <label class="font-bold text-lg text-gold-400 flex items-center gap-2">
+                            <i class="fa-solid fa-users"></i> 모둠 수 선택
+                        </label>
+                        <div class="flex gap-1.5" id="team-count-buttons"></div>
+                    </div>
+                    <p class="text-xs text-purple-200/70 mb-3">모둠 이름을 클릭하여 자유롭게 수정할 수 있습니다.</p>
+                    <div id="team-names-container" class="grid grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- 타이머 시간 & 단축키 안내 -->
+                <div class="bg-hall-900/80 border border-purple-500/30 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <label class="font-bold text-lg text-cyan-300 flex items-center gap-2 mb-4">
+                            <i class="fa-solid fa-stopwatch"></i> 문항당 제한 시간
+                        </label>
+                        <div class="grid grid-cols-4 gap-2 mb-5" id="timer-option-buttons"></div>
+                    </div>
+
+                    <div class="bg-purple-950/70 rounded-xl p-4 border border-fuchsia-500/25">
+                        <h3 class="text-sm font-bold text-fuchsia-300 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-keyboard"></i> 교사용 진행 단축키 안내
+                        </h3>
+                        <ul class="text-xs sm:text-sm text-purple-100/90 space-y-1.5">
+                            <li><kbd class="px-1.5 py-0.5 bg-purple-800 rounded text-gold-400 font-mono text-xs">1</kbd>~<kbd class="px-1.5 py-0.5 bg-purple-800 rounded text-gold-400 font-mono text-xs">4</kbd> 보기 선택 (정답/오답 판정)</li>
+                            <li><kbd class="px-1.5 py-0.5 bg-purple-800 rounded text-cyan-300 font-mono text-xs">Space</kbd> 문제 소리 다시 듣기</li>
+                            <li><kbd class="px-1.5 py-0.5 bg-purple-800 rounded text-emerald-300 font-mono text-xs">Enter</kbd> 정답 확인 / 다음 문제 이동</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 퀴즈 시작 버튼 -->
+            <div class="text-center relative z-10">
+                <button onclick="startQuiz()" class="font-title group inline-flex items-center justify-center gap-3 px-12 py-4 text-2xl sm:text-3xl tracking-wide text-purple-950 bg-gradient-to-r from-amber-300 via-gold-400 to-amber-500 rounded-2xl shadow-xl shadow-amber-500/40 hover:shadow-amber-400/70 hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer">
+                    <i class="fa-solid fa-play group-hover:translate-x-1 transition-transform"></i>
+                    퀴즈 시작하기
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         2. 퀴즈 진행 화면
+         ========================================== -->
+    <section id="quiz-screen" class="hidden relative z-10 min-h-screen p-3 sm:p-5 lg:p-6">
+        <div class="max-w-[1440px] mx-auto flex flex-col gap-4">
+            <!-- 상단 헤더 바 -->
+            <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 pr-24 sm:pr-32">
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <button onclick="goHome()" class="text-purple-200 hover:text-gold-400 transition-colors p-2 rounded-xl hover:bg-purple-900/60 cursor-pointer" title="처음으로 돌아가기">
+                        <i class="fa-solid fa-house text-lg"></i>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 text-xs font-extrabold border border-fuchsia-400/40">🎧 듣기 평가</span>
+                            <span id="question-counter" class="text-lg sm:text-2xl font-black text-white">문제 1 <span class="text-purple-300/70 text-base font-semibold">/ 10</span></span>
+                        </div>
+                        <div class="w-40 sm:w-60 h-2 bg-purple-950 rounded-full overflow-hidden mt-1.5 border border-purple-700/40">
+                            <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-gold-400 transition-all duration-500" style="width: 10%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 타이머 -->
+                <div class="flex items-center gap-3 bg-hall-950/80 border border-purple-500/40 rounded-2xl px-4 py-2">
+                    <div class="flex items-center gap-2 min-w-[84px]">
+                        <i class="fa-solid fa-clock text-cyan-300 text-lg"></i>
+                        <span id="timer-display" class="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider">30</span>
+                        <span class="text-xs text-purple-300 font-bold">초</span>
+                    </div>
+                    <div class="hidden md:block w-36 h-3 bg-purple-950 rounded-full overflow-hidden border border-purple-800/60">
+                        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-fuchsia-400 transition-all duration-1000 linear" style="width: 100%"></div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="timer-toggle-btn" onclick="toggleTimer()" class="w-9 h-9 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-400/40 flex items-center justify-center transition-all cursor-pointer" title="타이머 시작/일시정지">
+                            <i id="timer-toggle-icon" class="fa-solid fa-pause"></i>
+                        </button>
+                        <button onclick="resetTimer()" class="w-9 h-9 rounded-xl bg-purple-800/50 hover:bg-purple-700/70 text-purple-100 border border-purple-500/40 flex items-center justify-center transition-all cursor-pointer" title="타이머 초기화">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 메인 그리드 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 좌측: 문제 & 오디오 플레이어 & 보기 영역 -->
+                <main class="lg:col-span-8 flex flex-col gap-4">
+                    <div id="question-card" class="glass-panel rounded-3xl p-6 sm:p-8 md:p-10 relative overflow-hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span id="question-category" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">
+                                <i class="fa-solid fa-music"></i> 카테고리
+                            </span>
+                            <span id="question-status-badge" class="hidden px-3.5 py-1 rounded-full text-xs sm:text-sm font-black"></span>
+                        </div>
+
+                        <!-- 문제 텍스트 -->
+                        <h2 id="question-text" class="font-title text-2xl sm:text-3xl md:text-4xl text-white leading-snug mb-6 break-keep">
+                            문제가 여기에 표시됩니다.
+                        </h2>
+
+                        <!-- 인터랙티브 오디오 플레이어 & 이퀄라이저 비주얼라이저 -->
+                        <div class="mb-7 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-950/90 via-hall-900/90 to-purple-950/90 border border-fuchsia-400/35 flex flex-wrap items-center justify-between gap-4 shadow-inner">
+                            <div class="flex items-center gap-3 sm:gap-4">
+                                <button id="play-audio-btn" onclick="playCurrentAudio()" class="font-title px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-400 hover:brightness-110 text-purple-950 text-lg sm:text-xl shadow-lg shadow-cyan-500/25 flex items-center gap-2.5 transition-all active:scale-95 cursor-pointer">
+                                    <i id="play-audio-icon" class="fa-solid fa-headphones"></i>
+                                    <span id="play-audio-text">소리 듣기 / 다시 듣기</span>
+                                </button>
+                                <span id="audio-status-text" class="text-xs sm:text-sm font-bold text-cyan-300 hidden sm:inline">Space 키로 재생</span>
+                            </div>
+
+                            <!-- 7개 이퀄라이저 막대 -->
+                            <div id="eq-visualizer" class="flex items-end gap-1.5 h-8 px-3">
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                                <div class="eq-bar"></div>
+                            </div>
+                        </div>
+
+                        <!-- 4지 선다 보기 버튼 -->
+                        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-6"></div>
+
+                        <!-- 해설 카드 -->
+                        <div id="explanation-card" class="hidden rounded-2xl p-5 bg-emerald-950/60 border border-emerald-400/45 animate-slide-up">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid fa-lightbulb text-xl"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-extrabold text-emerald-300 mb-1">핵심 해설</p>
+                                    <p id="explanation-text" class="text-base sm:text-lg text-slate-100 leading-relaxed break-keep"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 교사 진행 컨트롤 바 -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-purple-500/25">
+                            <button onclick="revealAnswer()" id="reveal-btn" class="font-title px-6 py-3 rounded-xl text-base sm:text-lg bg-purple-900/70 hover:bg-purple-800 text-gold-400 border border-gold-400/40 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-eye"></i> 정답 확인
+                            </button>
+
+                            <div class="flex items-center gap-2.5 ml-auto">
+                                <button onclick="prevQuestion()" id="prev-btn" class="px-4 py-3 rounded-xl font-bold text-sm sm:text-base bg-purple-900/60 hover:bg-purple-800 text-purple-200 border border-purple-600/40 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                    <i class="fa-solid fa-chevron-left mr-1"></i> 이전
+                                </button>
+                                <button onclick="nextQuestion()" id="next-btn" class="font-title px-7 py-3 rounded-xl text-lg sm:text-xl bg-gradient-to-r from-amber-300 via-gold-400 to-fuchsia-400 hover:brightness-110 text-purple-950 shadow-lg shadow-fuchsia-500/25 flex items-center gap-2 transition-all cursor-pointer">
+                                    <span id="next-btn-text">다음 문제</span> <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- 우측: 고정 모둠 점수판 -->
+                <aside class="lg:col-span-4 glass-panel rounded-3xl p-5 sm:p-6 lg:sticky lg:top-5">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-purple-500/25">
+                        <h3 class="font-title text-xl sm:text-2xl text-gold-400 flex items-center gap-2">
+                            <i class="fa-solid fa-trophy"></i> 모둠 점수판
+                        </h3>
+                        <span class="text-xs text-purple-200/70 font-semibold">원클릭 점수 부여</span>
+                    </div>
+                    <div id="scoreboard-list" class="flex flex-col gap-3"></div>
+                </aside>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         3. 최종 결과 화면 (시상대)
+         ========================================== -->
+    <section id="result-screen" class="hidden relative z-10 min-h-screen flex items-center justify-center p-4 sm:p-6">
+        <div class="glass-panel rounded-3xl max-w-4xl w-full p-6 sm:p-10 md:p-12 text-center animate-pop-in relative overflow-hidden">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-600 text-purple-950 shadow-xl shadow-amber-500/40 mb-4 animate-float-slow">
+                <i class="fa-solid fa-crown text-4xl"></i>
+            </div>
+            <h2 class="font-title text-4xl sm:text-6xl text-white mb-2">
+                최종 <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-gold-400 to-fuchsia-300 neon-gold-text">시상대</span>
+            </h2>
+            <p id="winner-subtitle" class="text-lg sm:text-xl text-cyan-300 font-bold mb-10">모두 수고하셨습니다!</p>
+
+            <!-- 1~3위 시상대 -->
+            <div id="podium-container" class="flex items-end justify-center gap-3 sm:gap-6 mb-10 min-h-[260px]"></div>
+
+            <!-- 전체 순위 테이블 -->
+            <div id="other-ranks-container" class="max-w-lg mx-auto mb-8 space-y-2.5"></div>
+
+            <!-- 하단 버튼 -->
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <button onclick="restartQuiz()" class="font-title px-9 py-3.5 rounded-2xl text-xl bg-gradient-to-r from-amber-300 to-gold-400 text-purple-950 shadow-lg shadow-amber-500/35 hover:scale-105 transition-all cursor-pointer flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> 다시 하기
+                </button>
+                <button onclick="goHome()" class="font-title px-9 py-3.5 rounded-2xl text-xl bg-purple-900/80 hover:bg-purple-800 text-white border border-purple-500/50 hover:scale-105 transition-all cursor-pointer flex items-center gap-2">
+                    <i class="fa-solid fa-house"></i> 처음으로
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // ------------------------------------------
+        // 1. 배경 떠다니는 음표 생성
+        // ------------------------------------------
+        (function createFloatingNotes() {
+            const layer = document.getElementById('floating-notes');
+            const symbols = ['♪', '♫', '♩', '♬', '𝄞'];
+            for (let i = 0; i < 16; i++) {
+                const note = document.createElement('span');
+                note.className = 'bg-note';
+                note.textContent = symbols[i % symbols.length];
+                note.style.left = `${Math.random() * 96}%`;
+                note.style.fontSize = `${1.4 + Math.random() * 2.1}rem`;
+                note.style.animationDuration = `${12 + Math.random() * 14}s`;
+                note.style.animationDelay = `-${Math.random() * 15}s`;
+                if (i % 3 === 0) note.style.color = 'rgba(232, 121, 249, 0.16)';
+                if (i % 3 === 1) note.style.color = 'rgba(56, 189, 248, 0.14)';
+                layer.appendChild(note);
+            }
+        })();
+
+        // ------------------------------------------
+        // 2. Web Audio API 신디사이저 엔진
+        // ------------------------------------------
+        let audioCtx = null;
+        let activeNodes = [];
+        let eqTimeout = null;
+        let isSoundMuted = false;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function stopAllAudio() {
+            activeNodes.forEach(node => {
+                try { node.stop(); } catch (e) {}
+                try { node.disconnect(); } catch (e) {}
+            });
+            activeNodes = [];
+            clearTimeout(eqTimeout);
+            setVisualizerPlaying(false);
+        }
+
+        function setVisualizerPlaying(playing) {
+            const eq = document.getElementById('eq-visualizer');
+            const status = document.getElementById('audio-status-text');
+            const icon = document.getElementById('play-audio-icon');
+            if (!eq) return;
+            if (playing) {
+                eq.classList.add('eq-playing');
+                if (status) status.textContent = '재생 중...';
+                if (icon) icon.className = 'fa-solid fa-wave-square';
+            } else {
+                eq.classList.remove('eq-playing');
+                if (status) status.textContent = 'Space 키로 재생';
+                if (icon) icon.className = 'fa-solid fa-headphones';
+            }
+        }
+
+        function scheduleVisualizer(durationSec) {
+            setVisualizerPlaying(true);
+            clearTimeout(eqTimeout);
+            eqTimeout = setTimeout(() => setVisualizerPlaying(false), durationSec * 1000 + 100);
+        }
+
+        // 음계 주파수 헬퍼 (A4 = 440Hz)
+        const NOTE_FREQ = {
+            'G3': 196.00, 'A3': 220.00, 'B3': 246.94,
+            'C4': 261.63, 'D4': 293.66, 'Eb4': 311.13, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+            'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00
+        };
+
+        // 피아노/벨 느낌의 부드러운 ADSR 톤
+        function playPianoNote(freq, startOffset, duration, volume = 0.25) {
+            if (isSoundMuted) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime + startOffset;
+
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2, now); // 배음
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2800, now);
+            filter.frequency.exponentialRampToValueAtTime(900, now + duration);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.02); // Attack
+            gain.gain.exponentialRampToValueAtTime(volume * 0.55, now + Math.min(0.15, duration * 0.3)); // Decay
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration); // Release
+
+            const osc2Gain = ctx.createGain();
+            osc2Gain.gain.setValueAtTime(0.28, now);
+
+            osc1.connect(filter);
+            osc2.connect(osc2Gain);
+            osc2Gain.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + duration + 0.05);
+            osc2.stop(now + duration + 0.05);
+            activeNodes.push(osc1, osc2);
+        }
+
+        // 브라스/오케스트라 스트링 느낌 (베토벤 운명 등)
+        function playBrassNote(freq, startOffset, duration, volume = 0.2) {
+            if (isSoundMuted) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime + startOffset;
+
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1600, now);
+            filter.frequency.exponentialRampToValueAtTime(550, now + duration);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.03);
+            gain.gain.setValueAtTime(volume * 0.8, now + duration * 0.7);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.05);
+            activeNodes.push(osc);
+        }
+
+        // 플루트 느낌의 맑은 sine + 미세 비브라토
+        function playFluteNote(freq, startOffset, duration, volume = 0.24) {
+            if (isSoundMuted) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime + startOffset;
+
+            const osc = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(5.2, now); // 부드러운 비브라토
+            lfoGain.gain.setValueAtTime(4.5, now);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.09);
+            gain.gain.setValueAtTime(volume * 0.88, now + Math.max(0.1, duration - 0.12));
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            lfo.start(now);
+            osc.stop(now + duration + 0.05);
+            lfo.stop(now + duration + 0.05);
+            activeNodes.push(osc, lfo);
+        }
+
+        // 장구 '쿵' (저음 북소리)
+        function playKung(startOffset, volume = 0.4) {
+            if (isSoundMuted) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime + startOffset;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(145, now);
+            osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+            activeNodes.push(osc);
+        }
+
+        // 장구 '덕' (날카로운 채편 노이즈)
+        function playDeok(startOffset, volume = 0.28) {
+            if (isSoundMuted) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime + startOffset;
+
+            const bufferSize = ctx.sampleRate * 0.08;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(2200, now);
+            filter.Q.setValueAtTime(2.5, now);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            noise.start(now);
+            activeNodes.push(noise);
+        }
+
+        // 효과음 (정답/오답/틱/점수/승리)
+        function playToneSimple(freq, type, duration, startOffset = 0, gainVal = 0.14) {
+            if (isSoundMuted) return;
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+                gain.gain.setValueAtTime(gainVal, ctx.currentTime + startOffset);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + startOffset);
+                osc.stop(ctx.currentTime + startOffset + duration);
+            } catch (e) {}
+        }
+
+        function playClickSound() { playToneSimple(620, 'sine', 0.07, 0, 0.09); }
+        function playTickSound() { playToneSimple(950, 'triangle', 0.06, 0, 0.09); }
+        function playCorrectSound() {
+            playToneSimple(523.25, 'triangle', 0.18, 0.0, 0.2);
+            playToneSimple(659.25, 'triangle', 0.18, 0.1, 0.2);
+            playToneSimple(783.99, 'triangle', 0.22, 0.2, 0.22);
+            playToneSimple(1046.5, 'sine', 0.45, 0.3, 0.26);
+        }
+        function playWrongSound() {
+            playToneSimple(190, 'sawtooth', 0.22, 0.0, 0.13);
+            playToneSimple(150, 'sawtooth', 0.36, 0.16, 0.13);
+        }
+        function playScoreSound(isPlus = true) {
+            if (isPlus) {
+                playToneSimple(680, 'sine', 0.1, 0, 0.12);
+                playToneSimple(960, 'sine', 0.15, 0.07, 0.12);
+            } else {
+                playToneSimple(280, 'triangle', 0.15, 0, 0.12);
+            }
+        }
+        function playVictorySound() {
+            const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+            const times = [0, 0.13, 0.26, 0.42, 0.55, 0.72];
+            const durs  = [0.15, 0.15, 0.18, 0.12, 0.16, 0.7];
+            notes.forEach((n, i) => playToneSimple(n, 'triangle', durs[i], times[i], 0.22));
+        }
+
+        function toggleSound() {
+            isSoundMuted = !isSoundMuted;
+            if (isSoundMuted) stopAllAudio();
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-label');
+            if (isSoundMuted) {
+                icon.className = "fa-solid fa-volume-xmark text-base text-rose-400";
+                label.textContent = "소리 OFF";
+            } else {
+                icon.className = "fa-solid fa-volume-high text-base text-gold-400";
+                label.textContent = "소리 ON";
+            }
+        }
+
+        // ------------------------------------------
+        // 3. 10문항 듣기 평가 데이터 (playAudio 포함)
+        // ------------------------------------------
+        const QUIZ_DATA = [
+            {
+                category: "음정 (Interval)",
+                question: "지금 들리는 두 음의 음정은?",
+                options: ["장3도", "완전4도", "완전5도", "완전8도(옥타브)"],
+                answer: 2,
+                explanation: "도(C4)와 솔(G4)이 차례로 그리고 동시에 울렸습니다. 온음 3개와 반음 1개로 이루어진 '완전5도'는 가장 맑고 안정적인 울림을 가집니다.",
+                playAudio: () => {
+                    playPianoNote(NOTE_FREQ.C4, 0.0, 0.6, 0.28);
+                    playPianoNote(NOTE_FREQ.G4, 0.55, 0.65, 0.28);
+                    // 동시에 울리기
+                    playPianoNote(NOTE_FREQ.C4, 1.35, 1.3, 0.22);
+                    playPianoNote(NOTE_FREQ.G4, 1.35, 1.3, 0.22);
+                    scheduleVisualizer(2.65);
+                }
+            },
+            {
+                category: "화음 (Chord)",
+                question: "지금 들리는 화음의 성질은?",
+                options: ["장화음 (Major Triad)", "단화음 (Minor Triad)", "감화음 (Diminished)", "증화음 (Augmented)"],
+                answer: 0,
+                explanation: "도(C4)-미(E4)-솔(G4)으로 이루어진 '장화음(Major Triad)'입니다. 밝고 경쾌하며 안정적인 느낌을 줍니다.",
+                playAudio: () => {
+                    playPianoNote(NOTE_FREQ.C4, 0.0, 0.35, 0.22);
+                    playPianoNote(NOTE_FREQ.E4, 0.28, 0.35, 0.22);
+                    playPianoNote(NOTE_FREQ.G4, 0.56, 0.45, 0.22);
+                    playPianoNote(NOTE_FREQ.C4, 1.15, 1.6, 0.2);
+                    playPianoNote(NOTE_FREQ.E4, 1.15, 1.6, 0.2);
+                    playPianoNote(NOTE_FREQ.G4, 1.15, 1.6, 0.2);
+                    scheduleVisualizer(2.75);
+                }
+            },
+            {
+                category: "화음 (Chord)",
+                question: "지금 들리는 화음의 성질은?",
+                options: ["장화음 (Major Triad)", "단화음 (Minor Triad)", "속7화음 (Dominant 7th)", "증화음 (Augmented)"],
+                answer: 1,
+                explanation: "라(A3)-도(C4)-미(E4)로 이루어진 '단화음(Minor Triad)'입니다. 장화음과 달리 어둡고 서정적이며 슬픈 느낌을 줍니다.",
+                playAudio: () => {
+                    playPianoNote(NOTE_FREQ.A3, 0.0, 0.35, 0.22);
+                    playPianoNote(NOTE_FREQ.C4, 0.28, 0.35, 0.22);
+                    playPianoNote(NOTE_FREQ.E4, 0.56, 0.45, 0.22);
+                    playPianoNote(NOTE_FREQ.A3, 1.15, 1.6, 0.2);
+                    playPianoNote(NOTE_FREQ.C4, 1.15, 1.6, 0.2);
+                    playPianoNote(NOTE_FREQ.E4, 1.15, 1.6, 0.2);
+                    scheduleVisualizer(2.75);
+                }
+            },
+            {
+                category: "셈여림 (Dynamics)",
+                question: "지금 들리는 연주에서 나타나는 셈여림의 변화는?",
+                options: ["데크레센도 (점점 여리게)", "크레센도 (점점 세게)", "피아니시모 (매우 여리게)", "포르티시모 (매우 세게)"],
+                answer: 1,
+                explanation: "같은 음이 아주 여리게(pp) 시작해서 점점 세게(ff) 커졌습니다. 이러한 셈여림 변화를 '크레센도(crescendo)'라고 합니다.",
+                playAudio: () => {
+                    const notes = [NOTE_FREQ.C4, NOTE_FREQ.D4, NOTE_FREQ.E4, NOTE_FREQ.F4, NOTE_FREQ.G4, NOTE_FREQ.A4, NOTE_FREQ.B4, NOTE_FREQ.C5];
+                    const vols  = [0.03, 0.06, 0.1, 0.14, 0.19, 0.24, 0.3, 0.38];
+                    notes.forEach((f, i) => playPianoNote(f, i * 0.28, 0.45, vols[i]));
+                    scheduleVisualizer(2.6);
+                }
+            },
+            {
+                category: "빠르기 (Tempo)",
+                question: "지금 들리는 연주의 빠르기에 가장 알맞은 말은?",
+                options: ["라르고 (매우 느리게)", "안단테 (느리게)", "모데라토 (보통 빠르기로)", "프레스토 (매우 빠르게)"],
+                answer: 3,
+                explanation: "약 176 BPM의 매우 경쾌하고 빠른 템포로 연주되었습니다. 빠르기말 중 '프레스토(Presto)'는 '매우 빠르게'를 뜻합니다.",
+                playAudio: () => {
+                    const seq = [NOTE_FREQ.C5, NOTE_FREQ.B4, NOTE_FREQ.A4, NOTE_FREQ.G4, NOTE_FREQ.A4, NOTE_FREQ.B4, NOTE_FREQ.C5, NOTE_FREQ.E5, NOTE_FREQ.D5, NOTE_FREQ.C5, NOTE_FREQ.B4, NOTE_FREQ.G4, NOTE_FREQ.C5];
+                    const step = 0.17; // ~176 BPM 8분음표 느낌
+                    seq.forEach((f, i) => playPianoNote(f, i * step, 0.2, 0.24));
+                    scheduleVisualizer(seq.length * step + 0.3);
+                }
+            },
+            {
+                category: "음계 (Scale)",
+                question: "지금 들리는 5음 음계는 무엇일까요?",
+                options: ["장음계 (7음계)", "단음계 (7음계)", "국악 음계 (5음계)", "반음계 (12음계)"],
+                answer: 2,
+                explanation: "도-레-미-솔-라-도(궁-상-각-치-우)로 반음이 없는 5개의 음으로 구성된 '국악 음계(5음계)'입니다.",
+                playAudio: () => {
+                    const scale = [NOTE_FREQ.C4, NOTE_FREQ.D4, NOTE_FREQ.E4, NOTE_FREQ.G4, NOTE_FREQ.A4, NOTE_FREQ.C5, NOTE_FREQ.A4, NOTE_FREQ.G4, NOTE_FREQ.E4, NOTE_FREQ.D4, NOTE_FREQ.C4];
+                    scale.forEach((f, i) => playPianoNote(f, i * 0.26, 0.38, 0.25));
+                    scheduleVisualizer(scale.length * 0.26 + 0.3);
+                }
+            },
+            {
+                category: "명곡 맞히기 (Classical Melody)",
+                question: "지금 들리는 유명한 교향곡의 도입부는?",
+                options: ["베토벤 교향곡 5번 '운명'", "모차르트 교향곡 40번", "드보르자크 교향곡 9번 '신세계로부터'", "하이든 교향곡 94번 '놀람'"],
+                answer: 0,
+                explanation: "'솔-솔-솔-미♭, 파-파-파-레'로 이어지는 강렬한 4음 동기는 베토벤 교향곡 5번 '운명'의 유명한 도입부입니다.",
+                playAudio: () => {
+                    // G-G-G-Eb
+                    playBrassNote(NOTE_FREQ.G4, 0.0, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.G4, 0.2, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.G4, 0.4, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.Eb4, 0.6, 1.05, 0.26);
+                    // F-F-F-D
+                    playBrassNote(NOTE_FREQ.F4, 1.85, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.F4, 2.05, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.F4, 2.25, 0.16, 0.24);
+                    playBrassNote(NOTE_FREQ.D4, 2.45, 1.15, 0.26);
+                    scheduleVisualizer(3.65);
+                }
+            },
+            {
+                category: "명곡 맞히기 (Classical Melody)",
+                question: "이 선율을 주제로 변주곡을 작곡한 음악가는?",
+                options: ["바흐", "비발디", "모차르트 (작은 별 변주곡)", "쇼팽"],
+                answer: 2,
+                explanation: "프랑스 민요 선율(도-도-솔-솔-라-라-솔)을 주제로 12개의 화려한 변주곡을 만든 음악가는 모차르트(작은 별 변주곡, K.265)입니다.",
+                playAudio: () => {
+                    const melody = [
+                        [NOTE_FREQ.C4, 0.0, 0.3], [NOTE_FREQ.C4, 0.32, 0.3],
+                        [NOTE_FREQ.G4, 0.64, 0.3], [NOTE_FREQ.G4, 0.96, 0.3],
+                        [NOTE_FREQ.A4, 1.28, 0.3], [NOTE_FREQ.A4, 1.60, 0.3],
+                        [NOTE_FREQ.G4, 1.92, 0.7]
+                    ];
+                    melody.forEach(([f, t, d]) => playPianoNote(f, t, d, 0.26));
+                    scheduleVisualizer(2.65);
+                }
+            },
+            {
+                category: "국악 장단 (Rhythm)",
+                question: "지금 들리는 빠르고 경쾌한 국악 장단은?",
+                options: ["진양조장단", "중모리장단", "굿거리장단", "자진모리장단"],
+                answer: 3,
+                explanation: "3소박 4박(12/8박자)의 빠른 템포로 '덩-쿵-덕-쿵-덕'처럼 흥겹고 긴박하게 몰아치는 장단은 '자진모리장단'입니다.",
+                playAudio: () => {
+                    // 자진모리 2장단 (빠른 12/8 느낌)
+                    const unit = 0.16;
+                    for (let bar = 0; bar < 2; bar++) {
+                        const base = bar * (unit * 12);
+                        // 1박: 덩 (쿵+덕)
+                        playKung(base + 0 * unit, 0.42);
+                        playDeok(base + 0 * unit, 0.25);
+                        // 2박: 쿵
+                        playKung(base + 3 * unit, 0.3);
+                        // 3박: 덕
+                        playDeok(base + 6 * unit, 0.32);
+                        // 4박: 쿵 더러러 (쿵-덕-덕)
+                        playKung(base + 9 * unit, 0.34);
+                        playDeok(base + 10.5 * unit, 0.24);
+                        playDeok(base + 11.2 * unit, 0.22);
+                    }
+                    scheduleVisualizer(unit * 24 + 0.25);
+                }
+            },
+            {
+                category: "악기 음색 (Timbre)",
+                question: "맑고 부드러운 소리가 특징인 지금 들리는 음색과 가장 가까운 관악기는?",
+                options: ["트럼펫", "플루트", "튜바", "팀파니"],
+                answer: 1,
+                explanation: "배음이 적고 순수한 파형에 부드러운 비브라토가 더해진 맑은 음색은 리드 없이 공기를 불어 소리 내는 목관 악기 '플루트(Flute)'의 특징입니다.",
+                playAudio: () => {
+                    const phrase = [
+                        [NOTE_FREQ.E5, 0.0, 0.45], [NOTE_FREQ.D5, 0.45, 0.45],
+                        [NOTE_FREQ.C5, 0.9, 0.45], [NOTE_FREQ.D5, 1.35, 0.45],
+                        [NOTE_FREQ.E5, 1.8, 0.38], [NOTE_FREQ.E5, 2.2, 0.38], [NOTE_FREQ.E5, 2.6, 0.9]
+                    ];
+                    phrase.forEach(([f, t, d]) => playFluteNote(f, t, d, 0.24));
+                    scheduleVisualizer(3.55);
+                }
+            }
+        ];
+
+        function playCurrentAudio() {
+            stopAllAudio();
+            if (isSoundMuted) return;
+            const q = QUIZ_DATA[currentQuestionIndex];
+            if (q && typeof q.playAudio === 'function') {
+                getAudioCtx();
+                q.playAudio();
+            }
+        }
+
+        // ------------------------------------------
+        // 4. 상태 변수 관리
+        // ------------------------------------------
+        let teamCount = 4;
+        let teams = [
+            { name: "1모둠", score: 0 },
+            { name: "2모둠", score: 0 },
+            { name: "3모둠", score: 0 },
+            { name: "4모둠", score: 0 }
+        ];
+        let timePerQuestion = 30;
+        let currentQuestionIndex = 0;
+        let timeLeft = 30;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let isAnswered = false;
+
+        // ------------------------------------------
+        // 5. 컨페티(색종이) 효과
+        // ------------------------------------------
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti(count = 110) {
+            const colors = ['#f5c542', '#e879f9', '#38bdf8', '#34d399', '#f472b6', '#ffffff'];
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 140,
+                    w: 8 + Math.random() * 8,
+                    h: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: 3 + Math.random() * 5,
+                    rot: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 12
+                });
+            }
+            if (!confettiAnimId) animateConfetti();
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.rotSpeed;
+                p.vy += 0.08;
+                if (p.y > confettiCanvas.height + 20) confettiParticles.splice(idx, 1);
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rot * Math.PI) / 180);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                cCtx.restore();
+            });
+            if (confettiParticles.length > 0) confettiAnimId = requestAnimationFrame(animateConfetti);
+            else confettiAnimId = null;
+        }
+
+        // ------------------------------------------
+        // 6. 인트로 설정 렌더링
+        // ------------------------------------------
+        function renderIntroSettings() {
+            const countContainer = document.getElementById('team-count-buttons');
+            countContainer.innerHTML = '';
+            for (let n = 2; n <= 6; n++) {
+                const btn = document.createElement('button');
+                const active = teamCount === n;
+                btn.className = `w-9 h-9 rounded-xl font-black text-sm transition-all cursor-pointer ${
+                    active
+                        ? 'bg-gold-400 text-purple-950 shadow-lg shadow-amber-400/40'
+                        : 'bg-purple-950/70 text-purple-200 hover:bg-purple-800 border border-purple-600/40'
+                }`;
+                btn.textContent = n;
+                btn.onclick = () => {
+                    playClickSound();
+                    teamCount = n;
+                    while (teams.length < n) teams.push({ name: `${teams.length + 1}모둠`, score: 0 });
+                    teams = teams.slice(0, n);
+                    renderIntroSettings();
+                };
+                countContainer.appendChild(btn);
+            }
+
+            const namesContainer = document.getElementById('team-names-container');
+            namesContainer.innerHTML = '';
+            teams.forEach((team, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-center gap-2 bg-purple-950/70 border border-purple-600/40 rounded-xl px-3 py-2 focus-within:border-gold-400 transition-colors';
+                wrapper.innerHTML = `
+                    <span class="text-xs font-black text-gold-400 shrink-0">${idx + 1}</span>
+                    <input type="text" value="${team.name}" maxlength="10"
+                        class="bg-transparent text-white font-semibold text-sm w-full outline-none"
+                        oninput="teams[${idx}].name = this.value || '${idx + 1}모둠'"
+                    />
+                `;
+                namesContainer.appendChild(wrapper);
+            });
+
+            const timerContainer = document.getElementById('timer-option-buttons');
+            timerContainer.innerHTML = '';
+            [15, 30, 45, 60].forEach(sec => {
+                const btn = document.createElement('button');
+                const active = timePerQuestion === sec;
+                btn.className = `py-2.5 rounded-xl font-bold text-sm transition-all cursor-pointer ${
+                    active
+                        ? 'bg-cyan-400 text-purple-950 shadow-lg shadow-cyan-400/40'
+                        : 'bg-purple-950/70 text-purple-200 hover:bg-purple-800 border border-purple-600/40'
+                }`;
+                btn.textContent = `${sec}초`;
+                btn.onclick = () => {
+                    playClickSound();
+                    timePerQuestion = sec;
+                    renderIntroSettings();
+                };
+                timerContainer.appendChild(btn);
+            });
+        }
+
+        // ------------------------------------------
+        // 7. 화면 전환 및 퀴즈 진행
+        // ------------------------------------------
+        function showScreen(screenId) {
+            ['intro-screen', 'quiz-screen', 'result-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function startQuiz() {
+            getAudioCtx(); // 첫 클릭 시 오디오 컨텍스트 잠금 해제
+            currentQuestionIndex = 0;
+            teams.forEach(t => t.score = 0);
+            showScreen('quiz-screen');
+            renderScoreboard();
+            loadQuestion(0);
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            teams.forEach(t => t.score = 0);
+            showScreen('quiz-screen');
+            renderScoreboard();
+            loadQuestion(0);
+        }
+
+        function goHome() {
+            stopTimer();
+            stopAllAudio();
+            showScreen('intro-screen');
+            renderIntroSettings();
+        }
+
+        function loadQuestion(index) {
+            stopAllAudio();
+            currentQuestionIndex = index;
+            isAnswered = false;
+            const q = QUIZ_DATA[index];
+
+            const card = document.getElementById('question-card');
+            card.classList.remove('animate-pop-in', 'animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-pop-in');
+
+            document.getElementById('question-counter').innerHTML = `문제 ${index + 1} <span class="text-purple-300/70 text-base font-semibold">/ ${QUIZ_DATA.length}</span>`;
+            document.getElementById('progress-bar').style.width = `${((index + 1) / QUIZ_DATA.length) * 100}%`;
+            document.getElementById('question-category').innerHTML = `<i class="fa-solid fa-music"></i> ${q.category}`;
+            document.getElementById('question-text').textContent = `Q${index + 1}. ${q.question}`;
+
+            document.getElementById('question-status-badge').classList.add('hidden');
+            document.getElementById('explanation-card').classList.add('hidden');
+            document.getElementById('reveal-btn').disabled = false;
+            document.getElementById('reveal-btn').classList.remove('opacity-40');
+            document.getElementById('prev-btn').disabled = index === 0;
+            document.getElementById('next-btn-text').textContent =
+                index === QUIZ_DATA.length - 1 ? "최종 결과 보기" : "다음 문제";
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            q.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.id = `option-btn-${optIdx}`;
+                btn.className = `group text-left p-4 sm:p-5 rounded-2xl bg-purple-950/75 hover:bg-purple-900/90 border border-purple-500/40 hover:border-gold-400/80 transition-all duration-200 flex items-start gap-3.5 cursor-pointer`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-hall-950 text-gold-400 border border-purple-500/60 group-hover:border-gold-400 flex items-center justify-center font-black text-base shrink-0 mt-0.5 transition-colors">
+                        ${optIdx + 1}
+                    </span>
+                    <span class="text-base sm:text-lg font-semibold text-slate-100 leading-snug break-keep">${optText}</span>
+                `;
+                btn.onclick = () => selectOption(optIdx);
+                optionsContainer.appendChild(btn);
+            });
+
+            resetTimer(true);
+
+            // 새 문제 로드 직후 소리 자동 재생
+            setTimeout(() => {
+                if (currentQuestionIndex === index && !document.getElementById('quiz-screen').classList.contains('hidden')) {
+                    playCurrentAudio();
+                }
+            }, 350);
+        }
+
+        function selectOption(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+            stopTimer();
+            stopAllAudio();
+
+            const q = QUIZ_DATA[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.answer;
+            const statusBadge = document.getElementById('question-status-badge');
+            const card = document.getElementById('question-card');
+
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`option-btn-${idx}`);
+                btn.classList.remove('hover:bg-purple-900/90', 'hover:border-gold-400/80');
+                btn.classList.add('cursor-default');
+                if (idx === q.answer) {
+                    btn.classList.add('neon-emerald');
+                    btn.querySelector('span:first-child').className = 'w-8 h-8 rounded-xl bg-emerald-400 text-purple-950 flex items-center justify-center font-black text-base shrink-0 mt-0.5';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('neon-rose');
+                    btn.querySelector('span:first-child').className = 'w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center font-black text-base shrink-0 mt-0.5';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            statusBadge.classList.remove('hidden');
+            if (isCorrect) {
+                statusBadge.className = "px-3.5 py-1 rounded-full text-xs sm:text-sm font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50";
+                statusBadge.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> 정답입니다!`;
+                playCorrectSound();
+                launchConfetti(90);
+            } else {
+                statusBadge.className = "px-3.5 py-1 rounded-full text-xs sm:text-sm font-black bg-rose-500/20 text-rose-300 border border-rose-400/50";
+                statusBadge.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> 아쉽습니다! (정답: ${q.answer + 1}번)`;
+                playWrongSound();
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+            }
+
+            showExplanation(q.explanation);
+            document.getElementById('reveal-btn').disabled = true;
+            document.getElementById('reveal-btn').classList.add('opacity-40');
+        }
+
+        function revealAnswer() {
+            if (isAnswered) return;
+            isAnswered = true;
+            stopTimer();
+            stopAllAudio();
+
+            const q = QUIZ_DATA[currentQuestionIndex];
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`option-btn-${idx}`);
+                btn.classList.add('cursor-default');
+                if (idx === q.answer) {
+                    btn.classList.add('neon-emerald');
+                    btn.querySelector('span:first-child').className = 'w-8 h-8 rounded-xl bg-emerald-400 text-purple-950 flex items-center justify-center font-black text-base shrink-0 mt-0.5';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            const statusBadge = document.getElementById('question-status-badge');
+            statusBadge.classList.remove('hidden');
+            statusBadge.className = "px-3.5 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-500/20 text-gold-400 border border-gold-400/50";
+            statusBadge.innerHTML = `<i class="fa-solid fa-lightbulb mr-1"></i> 정답 확인: ${q.answer + 1}번`;
+
+            playCorrectSound();
+            showExplanation(q.explanation);
+            document.getElementById('reveal-btn').disabled = true;
+            document.getElementById('reveal-btn').classList.add('opacity-40');
+        }
+
+        function showExplanation(text) {
+            document.getElementById('explanation-text').textContent = text;
+            document.getElementById('explanation-card').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            playClickSound();
+            if (currentQuestionIndex < QUIZ_DATA.length - 1) loadQuestion(currentQuestionIndex + 1);
+            else showResults();
+        }
+
+        function prevQuestion() {
+            playClickSound();
+            if (currentQuestionIndex > 0) loadQuestion(currentQuestionIndex - 1);
+        }
+
+        // ------------------------------------------
+        // 8. 타이머 제어
+        // ------------------------------------------
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const bar = document.getElementById('timer-bar');
+            display.textContent = String(timeLeft).padStart(2, '0');
+            bar.style.width = `${Math.max(0, (timeLeft / timePerQuestion) * 100)}%`;
+
+            if (timeLeft <= 5) {
+                display.classList.add('timer-danger');
+                bar.className = "h-full bg-gradient-to-r from-rose-500 to-orange-500 transition-all duration-1000 linear";
+            } else {
+                display.classList.remove('timer-danger');
+                bar.className = "h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-fuchsia-400 transition-all duration-1000 linear";
+            }
+        }
+
+        function startTimer() {
+            if (isTimerRunning) return;
+            isTimerRunning = true;
+            document.getElementById('timer-toggle-icon').className = "fa-solid fa-pause";
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerUI();
+                    if (timeLeft <= 5 && timeLeft > 0) playTickSound();
+                    if (timeLeft === 0) {
+                        stopTimer();
+                        playWrongSound();
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('timer-toggle-icon').className = "fa-solid fa-play";
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) stopTimer();
+            else if (timeLeft > 0) startTimer();
+        }
+
+        function resetTimer(autoStart = false) {
+            stopTimer();
+            timeLeft = timePerQuestion;
+            updateTimerUI();
+            if (autoStart) startTimer();
+        }
+
+        // ------------------------------------------
+        // 9. 모둠 점수판 렌더링 및 점수 부여
+        // ------------------------------------------
+        function renderScoreboard() {
+            const list = document.getElementById('scoreboard-list');
+            list.innerHTML = '';
+            const maxScore = Math.max(...teams.map(t => t.score));
+
+            teams.forEach((team, idx) => {
+                const isLeader = maxScore > 0 && team.score === maxScore;
+                const card = document.createElement('div');
+                card.id = `team-card-${idx}`;
+                card.className = `relative rounded-2xl p-3.5 border transition-all duration-300 ${
+                    isLeader
+                        ? 'bg-amber-500/15 border-gold-400/70 shadow-lg shadow-amber-500/15'
+                        : 'bg-hall-950/75 border-purple-600/35'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${isLeader ? '<i class="fa-solid fa-crown text-gold-400 text-sm shrink-0"></i>' : `<span class="w-5 h-5 rounded-md bg-purple-900 text-purple-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`}
+                            <span class="font-bold text-white text-base sm:text-lg truncate">${team.name}</span>
+                        </div>
+                        <span id="team-score-${idx}" class="text-2xl font-black font-mono ${isLeader ? 'text-gold-400' : 'text-cyan-300'}">${team.score}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="updateScore(${idx}, -10)" class="py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 text-xs font-extrabold transition-colors cursor-pointer">-10</button>
+                        <button onclick="updateScore(${idx}, 10)" class="py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/35 text-xs font-extrabold transition-colors cursor-pointer">+10</button>
+                        <button onclick="updateScore(${idx}, 20)" class="py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-gold-400 border border-gold-400/45 text-xs font-extrabold transition-colors cursor-pointer">+20</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function updateScore(idx, delta) {
+            teams[idx].score += delta;
+            playScoreSound(delta > 0);
+            renderScoreboard();
+
+            const scoreEl = document.getElementById(`team-score-${idx}`);
+            const cardEl = document.getElementById(`team-card-${idx}`);
+            if (scoreEl) {
+                scoreEl.classList.remove('animate-score-bounce');
+                void scoreEl.offsetWidth;
+                scoreEl.classList.add('animate-score-bounce');
+            }
+            if (cardEl) {
+                const floater = document.createElement('span');
+                floater.className = `floating-score text-lg ${delta > 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+                floater.textContent = delta > 0 ? `+${delta}` : `${delta}`;
+                cardEl.appendChild(floater);
+                setTimeout(() => floater.remove(), 900);
+            }
+        }
+
+        // ------------------------------------------
+        // 10. 최종 결과 시상대
+        // ------------------------------------------
+        function showResults() {
+            stopTimer();
+            stopAllAudio();
+            showScreen('result-screen');
+            playVictorySound();
+            launchConfetti(170);
+
+            const sorted = [...teams].sort((a, b) => b.score - a.score);
+            document.getElementById('winner-subtitle').innerHTML =
+                `축하합니다! <span class="text-gold-400 font-black text-2xl">${sorted[0].name}</span> 우승 (${sorted[0].score}점)`;
+
+            const podiumContainer = document.getElementById('podium-container');
+            podiumContainer.innerHTML = '';
+
+            const order = [];
+            if (sorted[1]) order.push({ rank: 2, team: sorted[1], height: 'h-36 sm:h-44', color: 'from-slate-300 to-slate-500', badge: 'text-slate-200', border: 'border-slate-300/60' });
+            if (sorted[0]) order.push({ rank: 1, team: sorted[0], height: 'h-48 sm:h-56', color: 'from-amber-300 via-gold-400 to-amber-600', badge: 'text-gold-400', border: 'border-amber-200/80' });
+            if (sorted[2]) order.push({ rank: 3, team: sorted[2], height: 'h-28 sm:h-36', color: 'from-orange-400 to-amber-800', badge: 'text-orange-300', border: 'border-orange-400/60' });
+
+            order.forEach(item => {
+                const col = document.createElement('div');
+                col.className = 'flex flex-col items-center w-28 sm:w-40';
+                col.innerHTML = `
+                    <div class="mb-2 text-center">
+                        ${item.rank === 1 ? '<i class="fa-solid fa-trophy text-gold-400 text-2xl sm:text-3xl mb-1 animate-bounce"></i>' : ''}
+                        <p class="font-black text-white text-base sm:text-xl truncate w-28 sm:w-40">${item.team.name}</p>
+                        <p class="font-mono font-extrabold text-lg sm:text-2xl ${item.badge}">${item.team.score}점</p>
+                    </div>
+                    <div class="w-full ${item.height} rounded-t-2xl bg-gradient-to-b ${item.color} border-t-4 ${item.border} shadow-2xl flex items-start justify-center pt-4">
+                        <span class="text-3xl sm:text-5xl font-black text-purple-950/80">${item.rank}</span>
+                    </div>
+                `;
+                podiumContainer.appendChild(col);
+            });
+
+            const otherContainer = document.getElementById('other-ranks-container');
+            otherContainer.innerHTML = '';
+            sorted.slice(3).forEach((team, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between px-5 py-3 rounded-xl bg-hall-950/75 border border-purple-600/35';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-lg bg-purple-900 text-purple-200 font-bold text-sm flex items-center justify-center">${idx + 4}위</span>
+                        <span class="font-bold text-white">${team.name}</span>
+                    </div>
+                    <span class="font-mono font-extrabold text-cyan-300">${team.score}점</span>
+                `;
+                otherContainer.appendChild(row);
+            });
+        }
+
+        // ------------------------------------------
+        // 11. 교사용 단축키
+        // ------------------------------------------
+        window.addEventListener('keydown', (e) => {
+            const quizVisible = !document.getElementById('quiz-screen').classList.contains('hidden');
+            if (!quizVisible) return;
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+            if (['1', '2', '3', '4'].includes(e.key)) {
+                e.preventDefault();
+                selectOption(parseInt(e.key, 10) - 1);
+            } else if (e.code === 'Space') {
+                e.preventDefault();
+                playCurrentAudio();
+            } else if (e.code === 'Enter') {
+                e.preventDefault();
+                if (!isAnswered) revealAnswer();
+                else nextQuestion();
+            }
+        });
+
+        window.onload = function() {
+            renderIntroSettings();
+        };
+    </script>
+</body>
+</html>
